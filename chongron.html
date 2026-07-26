@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>정형외과 총론 · 실시간 퀴즈</title>
+<style>
+:root{
+  --bg:#0E1116; --bg2:#161B22; --card:#1C232C; --card2:#232B36;
+  --ink:#F2F5F8; --sub:#9AA6B2; --dim:#67717C; --line:#2A323D;
+  --navy:#5B7BF7; --navyD:#3D5AE0;
+  --ok:#28C685; --okD:#159C66; --no:#F0576F; --noD:#C83654;
+  --gold:#F5C451; --silver:#C9D2DC; --bronze:#D89A5B;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic","맑은 고딕",sans-serif;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{
+  background:radial-gradient(1200px 600px at 50% -10%,#1B2431 0%,var(--bg) 60%);
+  color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.55;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden;
+}
+button{font-family:inherit;cursor:pointer;border:none}
+.hidden{display:none!important}
+.wrap{max-width:760px;margin:0 auto;padding:0 18px;min-height:100%}
+
+.topbar{
+  position:sticky;top:0;z-index:20;backdrop-filter:blur(10px);
+  background:rgba(14,17,22,.78);border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:12px;padding:11px 18px;
+}
+.topbar .brand{font-size:13px;font-weight:800;letter-spacing:-.01em}
+.topbar .brand .dot{color:var(--navy)}
+.topbar .room{font-family:var(--mono);font-size:11px;color:var(--dim);
+  background:var(--bg2);border:1px solid var(--line);padding:2px 8px;border-radius:6px}
+.topbar .spacer{flex:1}
+.topbar .me{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px}
+.topbar .me b{color:var(--ink)}
+.pulse{width:7px;height:7px;border-radius:50%;background:var(--ok);
+  box-shadow:0 0 0 0 rgba(40,198,133,.6);animation:pulse 2s infinite}
+.pulse.off{background:var(--dim);animation:none;box-shadow:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(40,198,133,.5)}70%{box-shadow:0 0 0 7px rgba(40,198,133,0)}100%{box-shadow:0 0 0 0 rgba(40,198,133,0)}}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.h-kick{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--navy);margin:0 0 10px}
+.big{font-size:clamp(26px,6vw,38px);font-weight:850;letter-spacing:-.03em;line-height:1.12;margin:0}
+.muted{color:var(--sub)}
+
+#setup{padding:40px 0 60px}
+.setup-note{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:16px;font-size:13.5px;color:var(--sub);line-height:1.7}
+.setup-note b{color:var(--ink)}
+.setup-note code{font-family:var(--mono);font-size:12px;background:#0C0F14;color:#8FB4FF;padding:1px 6px;border-radius:5px}
+textarea{
+  width:100%;min-height:150px;margin-top:12px;background:#0C0F14;color:#CFE0FF;
+  border:1px solid var(--line);border-radius:12px;padding:14px;font-family:var(--mono);
+  font-size:12.5px;line-height:1.6;resize:vertical;
+}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.btn{
+  background:var(--navy);color:#fff;font-weight:800;font-size:15px;
+  padding:14px 22px;border-radius:12px;transition:transform .08s,filter .15s;
+}
+.btn:active{transform:translateY(1px)}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:var(--card2);color:var(--ink);border:1px solid var(--line)}
+.btn.ok{background:var(--ok)}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.4;cursor:not-allowed;filter:none}
+.field{
+  width:100%;background:var(--bg2);color:var(--ink);border:1px solid var(--line);
+  border-radius:14px;padding:16px 18px;font-size:18px;margin-top:8px;
+}
+.field:focus{outline:none;border-color:var(--navy)}
+.warn{color:var(--gold);font-size:13px;margin-top:10px;min-height:18px}
+
+#join{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:30px 0}
+.join-hero{text-align:center;margin-bottom:26px}
+.join-hero .tag{display:inline-block;background:var(--navy);color:#fff;font-size:12px;font-weight:800;
+  padding:5px 14px;border-radius:999px;letter-spacing:.04em;margin-bottom:16px}
+.avatars{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:16px}
+.av-pick{width:46px;height:46px;border-radius:12px;font-size:24px;display:flex;align-items:center;
+  justify-content:center;background:var(--card2);border:2px solid transparent;transition:.12s}
+.av-pick.sel{border-color:var(--navy);background:#2A3550;transform:scale(1.05)}
+.joined-list{margin-top:22px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:40px}
+.chip{display:flex;align-items:center;gap:6px;background:var(--card2);border:1px solid var(--line);
+  border-radius:999px;padding:5px 12px 5px 8px;font-size:13px;font-weight:600;animation:pop .3s}
+.chip .e{font-size:15px}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+
+#waitScreen{padding:34px 0}
+.count{font-size:clamp(50px,16vw,88px);font-weight:900;letter-spacing:-.04em;line-height:1;
+  background:linear-gradient(180deg,#fff,#9DB4F5);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+#quiz{padding:16px 0 40px}
+.progress{height:6px;background:var(--bg2);border-radius:999px;overflow:hidden;margin:6px 0 20px}
+.progress .fill{height:100%;background:linear-gradient(90deg,var(--navy),#8AA0FF);border-radius:999px;transition:width .4s cubic-bezier(.4,0,.2,1)}
+.q-meta{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.q-no{font-family:var(--mono);font-size:13px;color:var(--dim)}
+.q-live{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px}
+.stem{font-size:clamp(19px,4.6vw,23px);font-weight:800;letter-spacing:-.02em;line-height:1.4;margin:0 0 8px}
+.given{background:var(--card2);border-radius:10px;padding:12px 14px;font-size:13.5px;color:var(--sub);
+  white-space:pre-line;line-height:1.6;margin:12px 0}
+.opts{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.opt{
+  display:flex;align-items:center;gap:14px;text-align:left;width:100%;
+  background:var(--card);border:1.5px solid var(--line);border-radius:14px;
+  padding:16px 18px;font-size:16px;color:var(--ink);transition:.14s;position:relative;
+}
+.opt:hover:not(:disabled){border-color:#3C475A;background:var(--card2)}
+.opt:active:not(:disabled){transform:scale(.99)}
+.opt .num{width:28px;height:28px;flex:none;border-radius:8px;background:var(--bg2);
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:var(--sub)}
+.opt.correct{border-color:var(--ok);background:rgba(40,198,133,.12)}
+.opt.correct .num{background:var(--ok);color:#06301F}
+.opt.wrong{border-color:var(--no);background:rgba(240,87,111,.1)}
+.opt.wrong .num{background:var(--no);color:#3B0512}
+.opt.dim{opacity:.45}
+.opt:disabled{cursor:default}
+.opt .mark{margin-left:auto;font-size:20px;font-weight:800}
+.verdict{margin-top:18px;border-radius:14px;padding:16px 18px;display:flex;align-items:center;gap:14px;
+  font-weight:800;font-size:17px;animation:slideUp .3s}
+.verdict.ok{background:rgba(40,198,133,.14);color:#5FE0A8;border:1px solid rgba(40,198,133,.3)}
+.verdict.no{background:rgba(240,87,111,.12);color:#FF8497;border:1px solid rgba(240,87,111,.3)}
+.verdict .ico{font-size:26px}
+.verdict .sub{font-weight:500;font-size:13px;color:var(--sub);margin-top:2px}
+@keyframes slideUp{from{transform:translateY(10px);opacity:0}to{transform:translateY(0);opacity:1}}
+.after{margin-top:18px;display:flex;gap:10px;align-items:center}
+.waiting-others{flex:1;font-size:13px;color:var(--sub);display:flex;align-items:center;gap:8px}
+.mini-dots span{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--dim);margin:0 2px;animation:blink 1.4s infinite both}
+.mini-dots span:nth-child(2){animation-delay:.2s}.mini-dots span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+.livebar{margin-top:22px;background:var(--bg2);border-radius:12px;padding:14px 16px}
+.livebar .lb-h{font-size:12px;color:var(--dim);margin-bottom:10px;font-family:var(--mono);letter-spacing:.08em}
+.pips{display:flex;flex-wrap:wrap;gap:7px}
+.pip{width:30px;height:30px;border-radius:9px;background:var(--card);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;font-size:15px;position:relative;transition:.2s}
+.pip.answered{border-color:var(--navy);background:#2A3550}
+.pip .tick{position:absolute;right:-3px;top:-3px;font-size:10px}
+
+#result{padding:24px 0 70px}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:12px;margin:20px 0 10px;min-height:220px}
+.pod{display:flex;flex-direction:column;align-items:center;width:30%;max-width:150px}
+.pod .medal{font-size:34px;margin-bottom:6px}
+.pod .pav{width:56px;height:56px;border-radius:16px;background:var(--card2);display:flex;
+  align-items:center;justify-content:center;font-size:30px;margin-bottom:8px;border:2px solid var(--line)}
+.pod .pname{font-weight:800;font-size:15px;text-align:center;word-break:break-all;line-height:1.2}
+.pod .pscore{font-family:var(--mono);font-size:13px;color:var(--sub);margin-top:2px}
+.pod .bar{width:100%;border-radius:12px 12px 0 0;margin-top:12px;display:flex;align-items:flex-start;
+  justify-content:center;padding-top:8px;font-family:var(--mono);font-weight:800;font-size:18px;color:#0C0F14}
+.pod.p1 .bar{height:130px;background:linear-gradient(180deg,#FFDE7A,var(--gold))}
+.pod.p2 .bar{height:96px;background:linear-gradient(180deg,#E4EAF0,var(--silver))}
+.pod.p3 .bar{height:72px;background:linear-gradient(180deg,#EABB86,var(--bronze))}
+.pod.p1 .pav{border-color:var(--gold)}
+.pod.p2 .pav{border-color:var(--silver)}
+.pod.p3 .pav{border-color:var(--bronze)}
+.rank-list{margin-top:20px;display:flex;flex-direction:column;gap:8px}
+.rank-row{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);
+  border-radius:12px;padding:12px 16px;animation:rowIn .5s both}
+@keyframes rowIn{from{transform:translateX(-14px);opacity:0}to{transform:translateX(0);opacity:1}}
+.rank-row.me{border-color:var(--navy);background:#1B2438}
+.rank-row .rk{font-family:var(--mono);font-weight:800;font-size:16px;width:28px;color:var(--sub)}
+.rank-row .rav{font-size:22px}
+.rank-row .rname{font-weight:700;flex:1;word-break:break-all}
+.rank-row .rname .youtag{font-size:11px;color:var(--navy);font-weight:800;margin-left:6px}
+.rank-row .rbar{flex:2;height:8px;background:var(--bg2);border-radius:999px;overflow:hidden;max-width:160px}
+.rank-row .rbar i{display:block;height:100%;background:linear-gradient(90deg,var(--navy),#8AA0FF);border-radius:999px;transition:width .8s}
+.rank-row .rsc{font-family:var(--mono);font-weight:800;font-size:15px;width:56px;text-align:right}
+.result-actions{margin-top:26px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
+
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);
+  background:var(--card2);border:1px solid var(--line);color:var(--ink);padding:12px 20px;
+  border-radius:12px;font-size:14px;font-weight:600;opacity:0;transition:.3s;z-index:80;pointer-events:none;max-width:90vw}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(max-width:520px){
+  .wrap{padding:0 14px}
+  .card{padding:18px}
+  .opt{padding:14px 15px;font-size:15px}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar" id="topbar" style="display:none">
+  <span class="brand">총론<span class="dot">·</span>실시간퀴즈</span>
+  <span class="room" id="tbRoom">room</span>
+  <span class="spacer"></span>
+  <span class="me" id="tbMe"></span>
+</div>
+
+<div id="toast"></div>
+<canvas id="confetti" class="hidden"></canvas>
+
+<!-- ============ SETUP ============ -->
+<div id="setup" class="wrap hidden">
+  <p class="h-kick">호스트 설정 · 최초 1회</p>
+  <h1 class="big">실시간 퀴즈 서버 연결</h1>
+  <p class="muted" style="margin:10px 0 20px">이 화면은 선생님(호스트)에게만 보입니다. 무료 Firebase 프로젝트의 설정값을 한 번만 붙여넣으면, 이후 학생들은 링크만 열면 됩니다.</p>
+
+  <div class="setup-note">
+    <b>준비 방법 (5분, 무료)</b><br>
+    1. <code>console.firebase.google.com</code> → 프로젝트 추가 (이름 아무거나)<br>
+    2. 좌측 <b>빌드 → Realtime Database → 데이터베이스 만들기</b> → 위치 아무거나 → <b>테스트 모드로 시작</b><br>
+    3. <b>프로젝트 설정(⚙️) → 내 앱 → 웹앱 추가(&lt;/&gt;)</b> → 앱 등록<br>
+    4. 표시되는 <code>firebaseConfig = { ... }</code> 중괄호 부분을 통째로 복사해서 아래에 붙여넣기<br>
+    <span style="color:var(--gold)">※ databaseURL 줄이 반드시 포함돼야 합니다. 없으면 2번에서 DB를 안 만든 것.</span>
+  </div>
+
+  <textarea id="cfgInput" placeholder='{
+  apiKey: "AIza...",
+  authDomain: "myquiz.firebaseapp.com",
+  databaseURL: "https://myquiz-default-rtdb.firebaseio.com",
+  projectId: "myquiz",
+  ...
+}'></textarea>
+  <div class="warn" id="cfgWarn"></div>
+
+  <div class="row">
+    <button class="btn" id="cfgSave">저장하고 시작</button>
+    <button class="btn ghost" id="cfgDemo">서버 없이 체험 (혼자 미리보기)</button>
+  </div>
+  <div class="setup-note" style="margin-top:18px">
+    <b>학생 접속 방법:</b> 저장 후 이 HTML 파일을 웹에 올리고(예: <code>netlify.com/drop</code>에 드래그, 또는 GitHub Pages) 그 주소를 공유하면 됩니다. 강의실 프로젝터로는 이 화면을, 학생은 각자 폰으로 같은 주소를 엽니다. 설정값은 이 브라우저에 저장되어 다음부터는 이 화면이 안 보입니다.
+    <br><br><span style="color:var(--sub)">설정을 다시 열려면 주소 끝에 <code>?setup</code> 을 붙여 새로고침하세요.</span>
+  </div>
+</div>
+
+<!-- ============ JOIN ============ -->
+<div id="join" class="wrap hidden">
+  <div class="join-hero">
+    <span class="tag">정형외과 전문의시험 대비</span>
+    <h1 class="big">총론 실시간 퀴즈</h1>
+    <p class="muted" style="margin-top:8px">닉네임을 정하고 입장하세요 · 16문항</p>
+  </div>
+  <div class="card">
+    <label style="font-size:13px;color:var(--sub);font-weight:700">닉네임 (익명)</label>
+    <input id="nick" class="field" maxlength="12" placeholder="예: 슬기로운전공의" autocomplete="off">
+    <div style="font-size:12px;color:var(--sub);margin-top:14px">아바타 선택</div>
+    <div class="avatars" id="avatars"></div>
+    <div class="warn" id="joinWarn"></div>
+    <button class="btn wide ok" id="joinBtn" style="margin-top:18px">입장하기</button>
+    <div class="joined-list" id="joinedList"></div>
+  </div>
+</div>
+
+<!-- ============ WAIT ============ -->
+<div id="waitScreen" class="wrap hidden">
+  <div class="card" style="text-align:center">
+    <p class="h-kick">대기실</p>
+    <div class="count" id="waitCount">0</div>
+    <p class="muted" style="margin:6px 0 0">명 입장 완료</p>
+    <div class="joined-list" id="waitList" style="margin-top:24px"></div>
+    <div id="hostStart" class="hidden" style="margin-top:26px">
+      <button class="btn wide" id="startBtn">전원 시작 →</button>
+      <p style="font-size:12px;color:var(--dim);margin-top:10px">호스트만 보이는 버튼입니다. 누르면 모두에게 1번 문제가 열립니다.</p>
+    </div>
+    <div id="waitMsg" class="muted" style="margin-top:24px;font-size:14px">호스트가 시작하기를 기다리는 중<span class="mini-dots"><span></span><span></span><span></span></span></div>
+  </div>
+</div>
+
+<!-- ============ QUIZ ============ -->
+<div id="quiz" class="wrap hidden">
+  <div class="q-meta">
+    <span class="q-no" id="qNo">문항 1 / 16</span>
+    <span class="q-live"><span class="pulse" id="livePulse"></span><span id="liveTxt">응답 0 / 0</span></span>
+  </div>
+  <div class="progress"><div class="fill" id="progFill" style="width:6%"></div></div>
+
+  <h2 class="stem" id="stem"></h2>
+  <div class="given hidden" id="given"></div>
+  <div class="opts" id="opts"></div>
+
+  <div class="verdict hidden" id="verdict"></div>
+
+  <div class="after hidden" id="after">
+    <div class="waiting-others" id="afterMsg"></div>
+    <button class="btn hidden" id="hostNext">다음 문항 →</button>
+  </div>
+
+  <div class="livebar">
+    <div class="lb-h">실시간 응답 현황</div>
+    <div class="pips" id="pips"></div>
+  </div>
+</div>
+
+<!-- ============ RESULT ============ -->
+<div id="result" class="wrap hidden">
+  <p class="h-kick" style="text-align:center">최종 결과</p>
+  <h1 class="big" style="text-align:center">🏆 순위 발표</h1>
+  <div class="podium" id="podium"></div>
+  <div class="rank-list" id="rankList"></div>
+  <div class="result-actions">
+    <button class="btn ghost" id="reviewBtn">내 오답 다시보기</button>
+    <button class="btn" id="againBtn">새 게임 (호스트)</button>
+  </div>
+</div>
+
+<script>
+const QUIZ = [{"n": 1, "orig": 1, "stem": "정상 관절 연골에 축성 압박력이 가해질 때 탄성으로 저항하며, 조직 내로의 액체 이동에 관여하는 구성 성분은?", "given": null, "opts": ["Glycosaminoglycan (단백다당)", "Glycoprotein", "Noncollagenous protein", "Collagen type II", "Collagen type VI"], "ans": 0, "src": "정리본 총론 p.2 ▸ 관절 연골 / 단백다당"}, {"n": 2, "orig": 2, "stem": "박리성 골연골염에 미세 골절술(microfracture)을 시행했을 때, 초자연골에 비해 상대적으로 결여되는 연골 외 기질 성분은?", "given": null, "opts": ["Collagen type I", "Collagen type II", "Collagen type III", "Collagen type V", "Collagen type X"], "ans": 1, "src": "정리본 총론 p.2 ▸ Collagen type 요약"}, {"n": 3, "orig": 3, "stem": "성장판의 조직층 중 이론적으로 Salter–Harris type I에서는 보존되지만 type IV에서는 손상되어 성장 정지를 일으킬 가능성이 높은 층은?", "given": "그림으로 출제. 최근 3년간 '가'는 epiphysis로 주어지고 정답이 '나'에 배치되는 패턴이 반복됨(2024·2026). 층 이름만 외우고 그림을 안 보면 틀립니다.", "opts": ["골단 (Epiphysis)", "정지대 (Reserve zone)", "증식대 (Proliferative zone)", "비후대 (Hypertrophic zone)", "혈관 침범대 (Vascular invasion zone)"], "ans": 1, "src": "정리본 총론 p.2 ▸ 성장판 ① 정지대"}, {"n": 4, "orig": 5, "stem": "다음 제1형 교원질 및 사진의 구조물을 이루는 물질을 생성하는 데 중요한 역할을 하는 것은?", "given": null, "opts": ["비타민 C", "요오드", "인산", "칼슘", "칼시토닌"], "ans": 0, "src": "정리본 대응 항목 없음"}, {"n": 5, "orig": 6, "stem": "동종이식물 보관 방법 중 다음에 해당하는 것은?", "given": "· 이식물의 항원성을 감소시켜 숙주의 면역반응을 억제한다\n· 관절연골이나 반월상연골판 이식물을 보관하는 데는 한계가 있다\n· 현재 가장 흔하게 활용된다", "opts": ["냉동 보존 (cryopreservation)", "감마선 조사", "냉장", "동결 건조 (freeze-dried)", "신선 동결 (fresh frozen)"], "ans": 4, "src": "정리본 대응 항목 없음 · 정형외과학 8판 1권 p.198"}, {"n": 6, "orig": 8, "stem": "골은 고령화되면서 같은 질량에서도 피질골의 두께가 얇아지고 골수강이 넓어진다. 이로 인해 골절 위험이 올라가는 것과 관련된 성질은?", "given": null, "opts": ["Buckling ratio", "Necking", "Ultimate tensile strength", "Poisson's ratio"], "ans": 0, "src": "정리본 총론 p.5 ▸ Buckling ratio / Moment of Inertia"}, {"n": 7, "orig": 9, "stem": "고관절 대퇴 주대에서 스테인리스나 코발트–크롬 대신 티타늄을 사용하는 이유는 물질의 어떤 성질(A) 때문이며, 이를 통해 무엇(B)을 막는가?", "given": null, "opts": ["탄성계수 – 응력 차단", "탄성계수 – 골융해", "피로 강도 – 응력 차단", "피로 강도 – 골융해", "마찰계수 – 응력 차단"], "ans": 0, "src": "정리본 총론 p.4(탄성계수) · 고관절 파트 분산"}, {"n": 8, "orig": 10, "stem": "액막(fluid film)이 고갈되어도 윤활제가 얇게라도 흡착되어 두 접촉면을 미끄럽게 함으로써 관절면을 보호하는 윤활 기전과 관여 물질은?", "given": null, "opts": ["경계윤활 — lubricin", "경계윤활 — fibronectin", "경계윤활 — collagen", "압착막윤활 — anchorin CII", "압착막윤활 — lubricin"], "ans": 0, "src": "정리본 총론 p.3 ▸ 윤활과 마모"}, {"n": 9, "orig": 11, "stem": "골다공증 치료 효과를 판정하는 인자 중 골 흡수 표지자를 고르시오.", "given": "2024 보기: P1NP / NTX / BSALP / Osteocalcin / C1NP\n2023 보기: BSALP / CTX / P1NP / Osteocalcin / PICP", "opts": ["P1NP", "NTX", "BSALP", "Osteocalcin", "C1NP"], "ans": 1, "src": "정리본 총론 p.12 ▸ 골 표지자"}, {"n": 10, "orig": 13, "stem": "Bisphosphonate 복용 중인 71세 여자. 골다공증 치료 중 시행한 MRI에서 다발성 압박골절이 확인되었고 DEXA상 골다공증 소견이다. 이후 치료는?", "given": null, "opts": ["Denosumab", "Raloxifene", "Romosozumab", "Alendronate", "Vitamin D / Calcium"], "ans": 2, "src": "정리본 총론 p.12 ▸ 초고위험군"}, {"n": 11, "orig": 14, "stem": "73세 여자의 DEXA 결과이다. WHO 분류에 따른 골밀도 상태는?", "given": "X-ray: T12·L1 척추성형술 상태\n요추 DXA: T-score 골감소증 범위\n대퇴 DXA: femur neck −3.2, Ward −3.4, trochanter −2.1, total −2.5", "opts": ["정상", "골연화증", "골감소증", "골다공증", "심한 골다공증"], "ans": 4, "src": "정리본 총론 p.11 ▸ 진단 T score"}, {"n": 12, "orig": 15, "stem": "70세 남자. Spine BMD L1–4 −3.3, femur neck −2.3, total −2.4. 적절한 약제는?", "given": null, "opts": ["Alendronate", "Bazedoxifene", "Calcium", "Ibandronate", "Raloxifene"], "ans": 0, "src": "정리본 총론 p.12 ▸ 약제별 금기 / 골감소증 약물"}, {"n": 13, "orig": 17, "stem": "슬관절 통증 남자, 3일 전부터 부종·발적. 혈중 요산 정상, WBC 20,000, CRP 2.5. 관절 천자상 birefringent crystal 확인. 이를 일으키는 원인 물질은?", "given": null, "opts": ["CPPD", "Cathepsin K", "Farnesyl pyrophosphate", "Hyaluronic acid", "Monosodium urate"], "ans": 0, "src": "정리본 총론 p.13 ▸ 가성 통풍"}, {"n": 14, "orig": 18, "stem": "2010년 개정된 류마티스관절염 진단 기준에 새로 추가된 검사로, 민감도·특이도가 높아 예후 판정에 사용되며 다른 관절염과의 감별에 유용한 것은?", "given": null, "opts": ["ANA", "Anti-CCP antibody", "CRP", "ESR", "Rheumatoid factor"], "ans": 1, "src": "정리본 총론 p.13 ▸ RA"}, {"n": 15, "orig": 22, "stem": "개방성 척골 골절로 소파술·변연절제술 후 퇴원 예정. 수술 중 검사에서 MRSA가 동정되었다. 가장 적절한 경구 항생제는?", "given": null, "opts": ["Amoxicillin", "Cefotaxime", "Fluoroquinolone", "Metronidazole", "Rifampin"], "ans": 2, "src": "정리본 총론 p.15 ▸ 항생제 작용점 / 경험적 항생제"}, {"n": 16, "orig": 24, "stem": "수술실에서 사용하는 손 소독제 중 그람 양성균·그람 음성균·enveloped 및 non-enveloped virus·진균에 모두 우수한 효과를 보이며 효과가 가장 빨리 나타나는 것은?", "given": null, "opts": ["Alcohol", "Chloroxylenol", "Chlorhexidine", "Hexachlorophene", "Iodophors"], "ans": 0, "src": "정리본 총론 p.15 ▸ General Principle of infection"}];
+const AVATARS = ["🦴","🧠","🫀","🩻","💉","🩺","⚕️","🔬","🧬","🩹","😎","🐣","🦊","🐨","🐯","🦉"];
+const NUM = ["①","②","③","④","⑤","⑥"];
+
+let db=null, mode="demo";
+let ROOM="chongron01";
+let me={id:null,nick:null,av:null,isHost:false};
+let players={}, answers={}, game={state:"lobby",cur:0};
+let localAnswered={};
+let selectedAv=0;
+
+const $=s=>document.querySelector(s);
+const show=id=>{["setup","join","waitScreen","quiz","result"].forEach(x=>$("#"+x).classList.toggle("hidden",x!==id))};
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),2200)}
+function uid(){return "u"+Math.random().toString(36).slice(2,9)}
+function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+function updTop(){ if(me.nick){ $("#topbar").style.display="flex"; $("#tbRoom").textContent="방 "+ROOM; $("#tbMe").innerHTML=`${me.av} <b>${esc(me.nick)}</b>${me.isHost?' · 호스트':''}`; } }
+
+function parseConfig(txt){
+  let m=txt.match(/\{[\s\S]*\}/);
+  if(!m) throw new Error("중괄호 { } 를 찾을 수 없습니다");
+  let body=m[0]
+    .replace(/([{,]\s*)([A-Za-z0-9_]+)\s*:/g,'$1"$2":')
+    .replace(/'/g,'"')
+    .replace(/,(\s*[}\]])/g,'$1');
+  let cfg=JSON.parse(body);
+  if(!cfg.databaseURL) throw new Error("databaseURL 이 없습니다. Realtime Database를 먼저 만들었는지 확인하세요.");
+  return cfg;
+}
+function loadFirebase(cfg){
+  return new Promise((res,rej)=>{
+    const a=document.createElement("script");
+    a.src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js";
+    a.onload=()=>{
+      const b=document.createElement("script");
+      b.src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js";
+      b.onload=()=>{ try{ firebase.initializeApp(cfg); db=firebase.database(); res(); }catch(e){ rej(e); } };
+      b.onerror=()=>rej(new Error("Firebase database SDK 로드 실패 (인터넷 연결 확인)"));
+      document.head.appendChild(b);
+    };
+    a.onerror=()=>rej(new Error("Firebase SDK 로드 실패 (인터넷 연결 확인)"));
+    document.head.appendChild(a);
+  });
+}
+
+window.addEventListener("DOMContentLoaded",init);
+async function init(){
+  buildAvatars();
+  const stored=localStorage.getItem("fbcfg");
+  const forceSetup=location.search.includes("setup");
+  if(stored && !forceSetup){
+    try{ await loadFirebase(JSON.parse(stored)); mode="fire"; bindRoom(); goJoin(); }
+    catch(e){ toast("서버 연결 실패 — 설정을 확인하세요"); showSetup(); }
+  }else{ showSetup(); }
+}
+function showSetup(){ show("setup"); wireSetup(); }
+function goJoin(){ show("join"); wireJoin(); }
+
+function wireSetup(){
+  $("#cfgSave").onclick=async()=>{
+    const w=$("#cfgWarn"); w.textContent="";
+    let cfg;
+    try{ cfg=parseConfig($("#cfgInput").value); }
+    catch(e){ w.style.color="var(--gold)"; w.textContent="⚠ "+e.message; return; }
+    w.style.color="var(--sub)"; w.textContent="연결 중…";
+    try{
+      await loadFirebase(cfg);
+      localStorage.setItem("fbcfg",JSON.stringify(cfg));
+      localStorage.setItem("isHost","1");
+      mode="fire"; me.isHost=true;
+      bindRoom(); toast("서버 연결 완료 · 호스트로 입장합니다"); goJoin();
+    }catch(e){ w.style.color="var(--gold)"; w.textContent="⚠ "+e.message; }
+  };
+  $("#cfgDemo").onclick=()=>{ mode="demo"; me.isHost=true; toast("체험 모드 — 혼자 미리 풀어봅니다"); goJoin(); };
+}
+
+function refPlayers(){return db.ref("rooms/"+ROOM+"/players")}
+function refAnswers(){return db.ref("rooms/"+ROOM+"/answers")}
+function refGame(){return db.ref("rooms/"+ROOM+"/game")}
+function bindRoom(){
+  refPlayers().on("value",s=>{ players=s.val()||{}; renderRosters(); if(game.state==="playing")updateLive(); });
+  refAnswers().on("value",s=>{ answers=s.val()||{}; onAnswersUpdate(); });
+  refGame().on("value",s=>{ const g=s.val(); if(!g)return; const prev=game.state; game=g; onGameUpdate(prev); });
+}
+
+function buildAvatars(){
+  const box=$("#avatars"); box.innerHTML="";
+  AVATARS.forEach((e,i)=>{
+    const b=document.createElement("button");
+    b.className="av-pick"+(i===selectedAv?" sel":"");
+    b.textContent=e; b.onclick=()=>{selectedAv=i;buildAvatars()};
+    box.appendChild(b);
+  });
+}
+function wireJoin(){
+  renderRosters();
+  $("#joinBtn").onclick=()=>{
+    const nick=$("#nick").value.trim(); const w=$("#joinWarn"); w.textContent="";
+    if(nick.length<1){w.textContent="닉네임을 입력하세요";return}
+    if(Object.values(players).some(p=>p.nick===nick)){w.textContent="이미 사용 중인 닉네임입니다";return}
+    me.id=uid(); me.nick=nick; me.av=AVATARS[selectedAv];
+    if(mode==="fire"){
+      if(localStorage.getItem("isHost")==="1") me.isHost=true;
+      refPlayers().child(me.id).set({nick:me.nick,av:me.av,joined:Date.now()});
+      refPlayers().child(me.id).onDisconnect().remove();
+      refGame().once("value",s=>{ if(!s.val()) refGame().set({state:"lobby",cur:0}); });
+    }else{
+      players[me.id]={nick:me.nick,av:me.av,joined:Date.now()};
+      game={state:"lobby",cur:0};
+    }
+    updTop(); enterLobby();
+  };
+}
+function renderRosters(){
+  const html=Object.values(players).sort((a,b)=>a.joined-b.joined)
+    .map(p=>`<span class="chip"><span class="e">${p.av}</span>${esc(p.nick)}</span>`).join("");
+  $("#joinedList").innerHTML=html; $("#waitList").innerHTML=html;
+  $("#waitCount").textContent=Object.keys(players).length;
+}
+
+function enterLobby(){
+  show("waitScreen"); renderRosters();
+  const canStart = me.isHost || mode==="demo";
+  $("#hostStart").classList.toggle("hidden",!canStart);
+  $("#waitMsg").classList.toggle("hidden",canStart);
+  if(canStart) $("#startBtn").onclick=startGame;
+}
+function startGame(){
+  if(mode==="fire") refGame().set({state:"playing",cur:0});
+  else { game={state:"playing",cur:0}; renderQuestion(); }
+}
+
+function onGameUpdate(prevState){
+  if(game.state==="playing") renderQuestion();
+  else if(game.state==="done") renderResult();
+  else if(game.state==="lobby"){ if(me.id) enterLobby(); }
+}
+function onAnswersUpdate(){
+  if(game.state==="playing") updateLive();
+  maybeAdvance();
+}
+
+let curSel=null;
+function renderQuestion(){
+  show("quiz");
+  const i=game.cur, q=QUIZ[i];
+  curSel=getMyAnswer(i);
+  $("#qNo").textContent=`문항 ${i+1} / ${QUIZ.length}`;
+  $("#progFill").style.width=((i+1)/QUIZ.length*100)+"%";
+  $("#stem").textContent=q.stem;
+  const g=$("#given");
+  if(q.given){g.textContent=q.given;g.classList.remove("hidden")}else{g.classList.add("hidden")}
+
+  const answered=curSel!=null;
+  const box=$("#opts"); box.innerHTML="";
+  q.opts.forEach((txt,k)=>{
+    const b=document.createElement("button"); b.className="opt";
+    let mark="";
+    if(answered){
+      b.disabled=true;
+      if(k===q.ans){b.classList.add("correct");mark='<span class="mark" style="color:var(--ok)">✓</span>'}
+      else if(k===curSel){b.classList.add("wrong");mark='<span class="mark" style="color:var(--no)">✕</span>'}
+      else b.classList.add("dim");
+    }
+    b.innerHTML=`<span class="num">${k+1}</span><span>${esc(txt)}</span>${mark}`;
+    if(!answered) b.onclick=()=>pickAnswer(i,k);
+    box.appendChild(b);
+  });
+
+  const v=$("#verdict");
+  if(answered){
+    const ok=curSel===q.ans;
+    v.className="verdict "+(ok?"ok":"no");
+    v.innerHTML=ok
+      ? `<span class="ico">🎉</span><div>정답입니다!<div class="sub">${esc(q.src||"")}</div></div>`
+      : `<span class="ico">💢</span><div>아쉽네요 — 정답은 ${NUM[q.ans]} 입니다<div class="sub">${esc(q.src||"")}</div></div>`;
+    v.classList.remove("hidden"); $("#after").classList.remove("hidden");
+  }else{ v.classList.add("hidden"); $("#after").classList.add("hidden"); }
+
+  $("#hostNext").classList.toggle("hidden", !((me.isHost||mode==="demo") && answered));
+  $("#hostNext").onclick=advance;
+  updateLive();
+}
+function getMyAnswer(i){
+  if(mode==="fire") return (answers[me.id]&&answers[me.id][i]!=null)?answers[me.id][i]:null;
+  return (localAnswered[i]!=null)?localAnswered[i]:null;
+}
+function pickAnswer(i,k){
+  if(getMyAnswer(i)!=null) return;
+  if(mode==="fire") refAnswers().child(me.id).child(i).set(k);
+  else localAnswered[i]=k;
+  curSel=k; renderQuestion();
+  if(k===QUIZ[i].ans) miniPop();
+}
+
+function answeredCount(i){
+  let c=0;
+  Object.keys(players).forEach(id=>{
+    if(mode==="fire"){ if(answers[id]&&answers[id][i]!=null)c++; }
+    else { if(id===me.id&&localAnswered[i]!=null)c++; }
+  });
+  return c;
+}
+function updateLive(){
+  const i=game.cur, tot=Object.keys(players).length||1, c=answeredCount(i);
+  $("#liveTxt").textContent=`응답 ${c} / ${tot}`;
+  $("#livePulse").classList.toggle("off",c===0);
+  const box=$("#pips"); box.innerHTML="";
+  Object.entries(players).sort((a,b)=>a[1].joined-b[1].joined).forEach(([id,p])=>{
+    const done = mode==="fire" ? (answers[id]&&answers[id][i]!=null) : (id===me.id&&localAnswered[i]!=null);
+    const d=document.createElement("div"); d.className="pip"+(done?" answered":"");
+    d.innerHTML=`${p.av}${done?'<span class="tick">✅</span>':''}`; d.title=p.nick;
+    box.appendChild(d);
+  });
+  const remain=tot-c, am=$("#afterMsg");
+  if(getMyAnswer(i)!=null){
+    if(me.isHost||mode==="demo") am.textContent = remain>0 ? `${remain}명이 아직 응답하지 않았습니다. 기다리거나 바로 넘어갈 수 있어요.` : "전원 응답 완료!";
+    else if(remain>0) am.innerHTML=`다른 참가자 대기 중 (${remain}명 남음)<span class="mini-dots"><span></span><span></span><span></span></span>`;
+    else am.textContent="전원 응답 완료 — 곧 넘어갑니다";
+  }
+}
+function maybeAdvance(){
+  if(mode!=="fire"||!me.isHost||game.state!=="playing") return;
+  const i=game.cur, tot=Object.keys(players).length;
+  if(tot>0 && answeredCount(i)>=tot){
+    if(!maybeAdvance._t) maybeAdvance._t=setTimeout(()=>{ maybeAdvance._t=null; advance(); },1400);
+  }
+}
+function advance(){
+  if(maybeAdvance._t){clearTimeout(maybeAdvance._t);maybeAdvance._t=null}
+  const next=game.cur+1;
+  if(next>=QUIZ.length){
+    if(mode==="fire") refGame().set({state:"done",cur:game.cur});
+    else { game.state="done"; renderResult(); }
+  }else{
+    if(mode==="fire") refGame().update({cur:next});
+    else { game.cur=next; renderQuestion(); }
+  }
+}
+
+function scoreOf(id){
+  let s=0;
+  QUIZ.forEach((q,i)=>{
+    let a = mode==="fire" ? (answers[id]&&answers[id][i]) : (id===me.id?localAnswered[i]:undefined);
+    if(a===q.ans) s++;
+  });
+  return s;
+}
+function renderResult(){
+  show("result");
+  const rows=Object.entries(players).map(([id,p])=>({id,nick:p.nick,av:p.av,score:scoreOf(id)}));
+  rows.sort((a,b)=>b.score-a.score || a.nick.localeCompare(b.nick));
+  let rank=0,last=null;
+  rows.forEach((r,idx)=>{ if(r.score!==last){rank=idx+1;last=r.score} r.rank=rank; });
+
+  const pod=$("#podium"); pod.innerHTML="";
+  const order=[1,0,2], medals=["🥇","🥈","🥉"];
+  order.forEach(pos=>{
+    const r=rows[pos]; if(!r)return;
+    const d=document.createElement("div"); d.className="pod p"+(pos+1);
+    d.innerHTML=`<div class="medal">${medals[pos]}</div><div class="pav">${r.av}</div>
+      <div class="pname">${esc(r.nick)}</div><div class="pscore">${r.score} / ${QUIZ.length}</div>
+      <div class="bar">${pos+1}</div>`;
+    pod.appendChild(d);
+  });
+
+  const list=$("#rankList"); list.innerHTML=""; const maxc=QUIZ.length;
+  rows.forEach((r,idx)=>{
+    const row=document.createElement("div"); row.className="rank-row"+(r.id===me.id?" me":"");
+    row.style.animationDelay=(idx*0.06)+"s";
+    row.innerHTML=`<span class="rk">${r.rank}</span><span class="rav">${r.av}</span>
+      <span class="rname">${esc(r.nick)}${r.id===me.id?'<span class="youtag">YOU</span>':''}</span>
+      <span class="rbar"><i style="width:0%"></i></span><span class="rsc">${r.score}/${maxc}</span>`;
+    list.appendChild(row);
+    setTimeout(()=>{row.querySelector(".rbar i").style.width=(r.score/maxc*100)+"%"},120+idx*60);
+  });
+
+  const mine=rows.find(r=>r.id===me.id);
+  if(mine && mine.rank<=3) confetti();
+  else if(mine) toast(`${mine.rank}등! 총 ${mine.score}문제 정답`);
+
+  $("#reviewBtn").onclick=reviewWrong;
+  $("#againBtn").classList.toggle("hidden", !(me.isHost||mode==="demo"));
+  $("#againBtn").onclick=resetGame;
+}
+function resetGame(){
+  if(mode==="fire"){ refAnswers().remove(); refGame().set({state:"playing",cur:0}); }
+  else { localAnswered={}; game={state:"playing",cur:0}; renderQuestion(); }
+}
+function reviewWrong(){
+  const wrong=[];
+  QUIZ.forEach((q,i)=>{
+    let a = mode==="fire" ? (answers[me.id]&&answers[me.id][i]) : localAnswered[i];
+    if(a!==q.ans) wrong.push({...q,mine:a});
+  });
+  if(!wrong.length){toast("전부 정답! 오답이 없습니다 🎯");return}
+  let html=`<div style="max-width:760px;margin:0 auto;padding:20px 18px 60px">
+    <p class="h-kick">복습</p><h1 class="big">내 오답 ${wrong.length}개</h1>`;
+  wrong.forEach(q=>{
+    html+=`<div class="card" style="margin-top:14px">
+      <div style="font-size:12px;color:var(--dim);font-family:var(--mono)">문항 ${q.n}</div>
+      <div style="font-weight:800;margin:6px 0 12px">${esc(q.stem)}</div>
+      <div style="color:var(--no);font-size:14px">내 선택 ${q.mine!=null?NUM[q.mine]+" "+esc(q.opts[q.mine]):"(무응답)"}</div>
+      <div style="color:var(--ok);font-size:14px;margin-top:4px">정답 ${NUM[q.ans]} ${esc(q.opts[q.ans])}</div>
+      <div style="color:var(--sub);font-size:12px;margin-top:8px">${esc(q.src||"")}</div>
+    </div>`;
+  });
+  html+=`<button class="btn ghost wide" style="margin-top:20px" onclick="location.reload()">처음으로</button></div>`;
+  document.body.innerHTML=html;
+}
+
+function miniPop(){
+  const e=document.createElement("div"); e.textContent="✓";
+  e.style.cssText="position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) scale(0);font-size:80px;color:var(--ok);z-index:70;pointer-events:none;transition:.5s;font-weight:900";
+  document.body.appendChild(e);
+  requestAnimationFrame(()=>{e.style.transform="translate(-50%,-50%) scale(1)";e.style.opacity="0"});
+  setTimeout(()=>e.remove(),600);
+}
+function confetti(){
+  const c=$("#confetti"); const ctx=c&&c.getContext&&c.getContext("2d");
+  if(!ctx) return;
+  c.classList.remove("hidden");
+  c.width=innerWidth;c.height=innerHeight;
+  const cols=["#F5C451","#5B7BF7","#28C685","#F0576F","#C9D2DC","#8AA0FF"]; let ps=[];
+  for(let i=0;i<160;i++)ps.push({x:Math.random()*c.width,y:-20-Math.random()*c.height*0.5,
+    r:4+Math.random()*6,c:cols[i%cols.length],vy:2+Math.random()*4,vx:-2+Math.random()*4,
+    rot:Math.random()*6,vr:-.2+Math.random()*.4});
+  let t=0;
+  (function loop(){
+    ctx.clearRect(0,0,c.width,c.height);
+    ps.forEach(p=>{ p.y+=p.vy;p.x+=p.vx;p.rot+=p.vr;
+      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);
+      ctx.fillStyle=p.c;ctx.fillRect(-p.r/2,-p.r/2,p.r,p.r*1.6);ctx.restore(); });
+    t++; if(t<220)requestAnimationFrame(loop); else c.classList.add("hidden");
+  })();
+}
+</script>
+</body>
+</html>
